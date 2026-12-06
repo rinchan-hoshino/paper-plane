@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>Paper Plane</title>
+<defs>
+</defs>
+<g>
+<g fill="#1E293B" stroke="#1E293B" stroke-width="18" stroke-linejoin="round" fill-rule="evenodd">
+<path d="M460.8,104.3 L250.1,285.2 L322.5,364.0Z"/>
+<path d="M460.8,104.3 L250.1,285.2 L232.0,407.7Z"/>
+<path d="M460.8,104.3 L51.2,221.3 L250.1,285.2Z"/>
+<path d="M51.2,221.3 L250.1,285.2 L167.7,262.9Z"/>
+</g>
+<path d="M460.8,104.3 L250.1,285.2 L322.5,364.0Z" fill="#7C8BA1" fill-rule="evenodd"/>
+<path d="M460.8,104.3 L250.1,285.2 L232.0,407.7Z" fill="#CBD5E1" fill-rule="evenodd"/>
+<path d="M460.8,104.3 L51.2,221.3 L250.1,285.2Z" fill="#FFFFFF" fill-rule="evenodd"/>
+<path d="M51.2,221.3 L250.1,285.2 L167.7,262.9Z" fill="#E2E8F0" fill-rule="evenodd"/>
+<polyline points="443.3,116.6 250.1,285.2" fill="none" stroke="#94A3B8" stroke-width="5" stroke-linecap="butt" stroke-linejoin="miter"/>
+<polyline points="442.3,129.1 232.0,407.7" fill="none" stroke="#334155" stroke-width="5" stroke-linecap="butt" stroke-linejoin="miter"/>
+</g>
+</svg>
