@@ -1,5 +1,6 @@
 package dev.rinchan.paperplane.neoforge;
 
+import com.mojang.serialization.MapCodec;
 import dev.rinchan.paperplane.OpenTeleportScreenPacket;
 import dev.rinchan.paperplane.PaperPlane;
 import dev.rinchan.paperplane.RequestTeleportPacket;
@@ -14,17 +15,28 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 @Mod(PaperPlane.MOD_ID)
 public class PaperPlaneNeoForge {
+    private static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> LOOT_MODIFIERS =
+        DeferredRegister.create(NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, PaperPlane.MOD_ID);
+
+    static {
+        LOOT_MODIFIERS.register("chest_loot", () -> PaperPlaneChestLootModifier.CODEC);
+    }
+
     public PaperPlaneNeoForge(IEventBus modBus, ModContainer modContainer) {
         PaperPlane.configure(net.neoforged.fml.loading.FMLPaths.CONFIGDIR.get());
         PaperPlaneRegistries.register(modBus);
+        LOOT_MODIFIERS.register(modBus);
         modBus.addListener(this::registerPayloads);
         modBus.addListener(this::addCreativeTabItems);
         NeoForge.EVENT_BUS.addListener(this::onPlayerLogout);

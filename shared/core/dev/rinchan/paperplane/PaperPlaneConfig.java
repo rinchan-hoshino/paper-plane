@@ -11,9 +11,18 @@ import java.util.Map;
 /**
  * Zero-dependency commented TOML configuration for Paper Plane with hot-reload support.
  */
-public record PaperPlaneConfig(boolean enableTpa, boolean enableBack) {
+public record PaperPlaneConfig(
+    boolean enableTpa,
+    boolean enableBack,
+    boolean enableChestLoot,
+    boolean enableRecipes
+) {
     public static final String FILE_NAME = "paper_plane.toml";
-    public static final PaperPlaneConfig DEFAULT = new PaperPlaneConfig(true, true);
+    public static final PaperPlaneConfig DEFAULT = new PaperPlaneConfig(true, true, true, true);
+
+    public PaperPlaneConfig(boolean enableTpa, boolean enableBack) {
+        this(enableTpa, enableBack, true, true);
+    }
 
     public static Path resolveFile(Path directory) {
         return directory.resolve(FILE_NAME);
@@ -31,11 +40,15 @@ public record PaperPlaneConfig(boolean enableTpa, boolean enableBack) {
         Map<String, Boolean> parsed = parseToml(content);
         boolean hasTpa = parsed.containsKey("enableTpa");
         boolean hasBack = parsed.containsKey("enableBack");
+        boolean hasChestLoot = parsed.containsKey("enableChestLoot");
+        boolean hasRecipes = parsed.containsKey("enableRecipes");
         PaperPlaneConfig config = new PaperPlaneConfig(
             parsed.getOrDefault("enableTpa", true),
-            parsed.getOrDefault("enableBack", true)
+            parsed.getOrDefault("enableBack", true),
+            parsed.getOrDefault("enableChestLoot", true),
+            parsed.getOrDefault("enableRecipes", true)
         );
-        if (!hasTpa || !hasBack) {
+        if (!hasTpa || !hasBack || !hasChestLoot || !hasRecipes) {
             save(directory, config);
         }
         return config;
@@ -59,7 +72,20 @@ public record PaperPlaneConfig(boolean enableTpa, boolean enableBack) {
 
             # Enable Back Paper Plane and Ender Back Paper Plane (return to previous location).
             enableBack = %s
-            """.formatted(config.enableTpa(), config.enableBack());
+
+            # Allow single-use Paper Planes (TPA and Back) to appear rarely in exploration chests.
+            # Automatically respects enableTpa and enableBack; never drops Ender Paper Planes.
+            enableChestLoot = %s
+
+            # Enable crafting recipes for all 4 Paper Plane items.
+            # Set to false on loot-only servers to prevent crafting while keeping chest drops.
+            enableRecipes = %s
+            """.formatted(
+                config.enableTpa(),
+                config.enableBack(),
+                config.enableChestLoot(),
+                config.enableRecipes()
+            );
     }
 
     private static Map<String, Boolean> parseToml(String content) {
@@ -76,7 +102,10 @@ public record PaperPlaneConfig(boolean enableTpa, boolean enableBack) {
             }
             String key = line.substring(0, equals).trim();
             String value = line.substring(equals + 1).trim();
-            if ("enableTpa".equals(key) || "enableBack".equals(key)) {
+            if ("enableTpa".equals(key)
+                || "enableBack".equals(key)
+                || "enableChestLoot".equals(key)
+                || "enableRecipes".equals(key)) {
                 if ("true".equals(value)) {
                     values.put(key, Boolean.TRUE);
                 } else if ("false".equals(value)) {

@@ -6,6 +6,7 @@ import dev.ftb.mods.ftbessentials.commands.impl.teleporting.TPACommand;
 import dev.ftb.mods.ftbessentials.util.WarmupCooldownTeleporter;
 import dev.rinchan.paperplane.OpenTeleportScreenPacket;
 import dev.rinchan.paperplane.PaperPlane;
+import dev.rinchan.paperplane.PaperPlaneConfig;
 import dev.rinchan.paperplane.TeleportResponseCommand;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.net.URL;
@@ -35,7 +36,16 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -250,6 +260,216 @@ public final class PaperPlaneE2eGameTests {
                 }
             }
         });
+    }
+
+    @GameTest(template = "empty", templateNamespace = PaperPlaneE2eMod.MOD_ID, timeoutTicks = 200)
+    public static void chestLootModifierRespectsConfigAndNeverDropsEnderPlanes(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Item paperPlane = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("paper_plane", "paper_plane"));
+        Item backPlane = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("paper_plane", "back_paper_plane"));
+        Item enderPlane = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("paper_plane", "ender_paper_plane"));
+        Item enderBack = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("paper_plane", "ender_back_paper_plane"));
+
+        Vec3 origin = helper.absoluteVec(new Vec3(1.5, 2.0, 1.5));
+        LootParams params = new LootParams.Builder(level)
+            .withParameter(LootContextParams.ORIGIN, origin)
+            .create(LootContextParamSets.CHEST);
+
+        var registries = level.getServer().reloadableRegistries();
+        LootTable dungeon = registries.getLootTable(BuiltInLootTables.SIMPLE_DUNGEON);
+        LootTable spawnBonus = registries.getLootTable(BuiltInLootTables.SPAWN_BONUS_CHEST);
+
+        PaperPlaneConfig original = PaperPlane.currentConfig();
+        try {
+            // 1. Default config (all enabled): drops both single-use planes, never ender planes, count in [1, 2]
+            PaperPlane.saveConfig(new PaperPlaneConfig(true, true, true, true));
+            int tpaDrops = 0;
+            int backDrops = 0;
+            for (int i = 1; i <= 300; i++) {
+                int rollStacks = 0;
+                for (ItemStack stack : dungeon.getRandomItems(params, i * 37L)) {
+                    if (stack.is(enderPlane) || stack.is(enderBack)) {
+                        helper.fail("Chest loot must never drop reusable Ender planes: " + stack.getItem());
+                        return;
+                    }
+                    if (stack.is(paperPlane)) {
+                        if (stack.getCount() < 1 || stack.getCount() > 2) {
+                            helper.fail("Unexpected paper_plane chest stack size: " + stack.getCount());
+                            return;
+                        }
+                        tpaDrops += stack.getCount();
+                        rollStacks++;
+                    } else if (stack.is(backPlane)) {
+                        if (stack.getCount() < 1 || stack.getCount() > 2) {
+                            helper.fail("Unexpected back_paper_plane chest stack size: " + stack.getCount());
+                            return;
+                        }
+                        backDrops += stack.getCount();
+                        rollStacks++;
+                    }
+                }
+                if (rollStacks > 1) {
+                    helper.fail("Expected at most 1 paper plane drop stack per chest roll, got " + rollStacks);
+                    return;
+                }
+            }
+            if (tpaDrops == 0 || backDrops == 0) {
+                helper.fail("Expected both paper_plane and back_paper_plane across 300 dungeon rolls (tpa=" + tpaDrops + ", back=" + backDrops + ")");
+                return;
+            }
+
+            // Ineligible table must never receive paper planes
+            for (int i = 1; i <= 100; i++) {
+                for (ItemStack stack : spawnBonus.getRandomItems(params, i * 19L)) {
+                    if (PaperPlane.isPaperPlaneItem(stack.getItem())) {
+                        helper.fail("Unexpected paper plane drop in ineligible spawn_bonus_chest");
+                        return;
+                    }
+                }
+            }
+
+            // 2. Hot-reload enableTpa=false, enableBack=true -> zero paper_plane, still drops back_paper_plane
+            PaperPlane.saveConfig(new PaperPlaneConfig(false, true, true, true));
+            int backOnlyHits = 0;
+            for (int i = 1; i <= 250; i++) {
+                for (ItemStack stack : dungeon.getRandomItems(params, i * 41L)) {
+                    if (stack.is(paperPlane) || stack.is(enderPlane) || stack.is(enderBack)) {
+                        helper.fail("Unexpected plane drop when enableTpa=false: " + stack.getItem());
+                        return;
+                    }
+                    if (stack.is(backPlane)) {
+                        backOnlyHits += stack.getCount();
+                    }
+                }
+            }
+            if (backOnlyHits == 0) {
+                helper.fail("Expected back_paper_plane to keep dropping when enableTpa=false, enableBack=true");
+                return;
+            }
+
+            // 3. Hot-reload enableTpa=true, enableBack=false -> zero back_paper_plane, still drops paper_plane
+            PaperPlane.saveConfig(new PaperPlaneConfig(true, false, true, true));
+            int tpaOnlyHits = 0;
+            for (int i = 1; i <= 250; i++) {
+                for (ItemStack stack : dungeon.getRandomItems(params, i * 43L)) {
+                    if (stack.is(backPlane) || stack.is(enderPlane) || stack.is(enderBack)) {
+                        helper.fail("Unexpected plane drop when enableBack=false: " + stack.getItem());
+                        return;
+                    }
+                    if (stack.is(paperPlane)) {
+                        tpaOnlyHits += stack.getCount();
+                    }
+                }
+            }
+            if (tpaOnlyHits == 0) {
+                helper.fail("Expected paper_plane to keep dropping when enableTpa=true, enableBack=false");
+                return;
+            }
+
+            // 4. Hot-reload enableChestLoot=false -> zero drops
+            PaperPlane.saveConfig(new PaperPlaneConfig(true, true, false, true));
+            for (int i = 1; i <= 150; i++) {
+                for (ItemStack stack : dungeon.getRandomItems(params, i * 37L)) {
+                    if (PaperPlane.isPaperPlaneItem(stack.getItem())) {
+                        helper.fail("Chest loot dropped plane even when enableChestLoot=false");
+                        return;
+                    }
+                }
+            }
+
+            // 5. Hot-reload both abilities false -> zero drops
+            PaperPlane.saveConfig(new PaperPlaneConfig(false, false, true, true));
+            for (int i = 1; i <= 150; i++) {
+                for (ItemStack stack : dungeon.getRandomItems(params, i * 37L)) {
+                    if (PaperPlane.isPaperPlaneItem(stack.getItem())) {
+                        helper.fail("Chest loot dropped plane even when both enableTpa and enableBack are false");
+                        return;
+                    }
+                }
+            }
+
+            helper.succeed();
+        } finally {
+            PaperPlane.saveConfig(original);
+        }
+    }
+
+    @GameTest(template = "empty", templateNamespace = PaperPlaneE2eMod.MOD_ID, timeoutTicks = 200)
+    public static void enableRecipesSwitchBlocksAndRestoresAllFourRecipesWithHotReload(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var recipes = level.getServer().getRecipeManager();
+
+        Item paperPlane = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("paper_plane", "paper_plane"));
+        Item backPlane = BuiltInRegistries.ITEM.get(ResourceLocation.fromNamespaceAndPath("paper_plane", "back_paper_plane"));
+
+        CraftingInput paperPlaneGrid = CraftingInput.of(3, 3, List.of(
+            new ItemStack(Items.PAPER), ItemStack.EMPTY, ItemStack.EMPTY,
+            new ItemStack(Items.PAPER), new ItemStack(Items.PAPER), new ItemStack(Items.PAPER),
+            new ItemStack(Items.PAPER), ItemStack.EMPTY, ItemStack.EMPTY
+        ));
+        CraftingInput backPlaneGrid = CraftingInput.of(3, 3, List.of(
+            ItemStack.EMPTY, new ItemStack(Items.BONE_MEAL), ItemStack.EMPTY,
+            new ItemStack(Items.BONE_MEAL), new ItemStack(paperPlane), new ItemStack(Items.BONE_MEAL),
+            ItemStack.EMPTY, new ItemStack(Items.BONE_MEAL), ItemStack.EMPTY
+        ));
+        CraftingInput enderPlaneGrid = CraftingInput.of(3, 3, List.of(
+            new ItemStack(Items.ENDER_PEARL), new ItemStack(Items.ENDER_PEARL), new ItemStack(Items.ENDER_PEARL),
+            new ItemStack(Items.ENDER_PEARL), new ItemStack(paperPlane), new ItemStack(Items.ENDER_PEARL),
+            new ItemStack(Items.ENDER_PEARL), new ItemStack(Items.ENDER_PEARL), new ItemStack(Items.ENDER_PEARL)
+        ));
+        CraftingInput enderBackGrid = CraftingInput.of(3, 3, List.of(
+            new ItemStack(Items.ENDER_PEARL), new ItemStack(Items.ENDER_PEARL), new ItemStack(Items.ENDER_PEARL),
+            new ItemStack(Items.ENDER_PEARL), new ItemStack(backPlane), new ItemStack(Items.ENDER_PEARL),
+            new ItemStack(Items.ENDER_PEARL), new ItemStack(Items.ENDER_PEARL), new ItemStack(Items.ENDER_PEARL)
+        ));
+        CraftingInput vanillaStickGrid = CraftingInput.of(1, 2, List.of(
+            new ItemStack(Items.OAK_PLANKS),
+            new ItemStack(Items.OAK_PLANKS)
+        ));
+
+        List<CraftingInput> allPlaneGrids = List.of(paperPlaneGrid, backPlaneGrid, enderPlaneGrid, enderBackGrid);
+
+        PaperPlaneConfig original = PaperPlane.currentConfig();
+        try {
+            // 1. enableRecipes = true -> all 4 plane recipes + vanilla stick match
+            PaperPlane.saveConfig(new PaperPlaneConfig(true, true, true, true));
+            for (int i = 0; i < allPlaneGrids.size(); i++) {
+                if (recipes.getRecipeFor(RecipeType.CRAFTING, allPlaneGrids.get(i), level).isEmpty()) {
+                    helper.fail("Expected plane recipe #" + i + " to match when enableRecipes=true");
+                    return;
+                }
+            }
+            if (recipes.getRecipeFor(RecipeType.CRAFTING, vanillaStickGrid, level).isEmpty()) {
+                helper.fail("Expected vanilla stick recipe to match");
+                return;
+            }
+
+            // 2. Hot-reload enableRecipes = false -> all 4 plane recipes blocked, vanilla stick unaffected
+            PaperPlane.saveConfig(new PaperPlaneConfig(true, true, true, false));
+            for (int i = 0; i < allPlaneGrids.size(); i++) {
+                if (recipes.getRecipeFor(RecipeType.CRAFTING, allPlaneGrids.get(i), level).isPresent()) {
+                    helper.fail("Expected plane recipe #" + i + " to be blocked when enableRecipes=false");
+                    return;
+                }
+            }
+            if (recipes.getRecipeFor(RecipeType.CRAFTING, vanillaStickGrid, level).isEmpty()) {
+                helper.fail("Vanilla stick recipe must remain unaffected when enableRecipes=false");
+                return;
+            }
+
+            // 3. Hot-reload enableRecipes = true -> all 4 plane recipes immediately restored
+            PaperPlane.saveConfig(new PaperPlaneConfig(true, true, true, true));
+            for (int i = 0; i < allPlaneGrids.size(); i++) {
+                if (recipes.getRecipeFor(RecipeType.CRAFTING, allPlaneGrids.get(i), level).isEmpty()) {
+                    helper.fail("Expected plane recipe #" + i + " to be restored after hot-reloading enableRecipes=true");
+                    return;
+                }
+            }
+
+            helper.succeed();
+        } finally {
+            PaperPlane.saveConfig(original);
+        }
     }
 
     private static void ensureSafePlatform(ServerLevel level, BlockPos standPos) {

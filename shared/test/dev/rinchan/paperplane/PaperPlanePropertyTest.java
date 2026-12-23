@@ -225,6 +225,57 @@ final class PaperPlanePropertyTest {
         }
     }
 
+    @Test
+    void chestLootRespectsAllConfigCombinationsAndNeverDropsEnderPlanesAcross2000Seeds() {
+        List<String> eligible = List.copyOf(PaperPlaneChestLoot.eligibleChestTables());
+        List<String> ineligible = List.of(
+            "minecraft:chests/spawn_bonus_chest",
+            "minecraft:chests/end_city_treasure",
+            "minecraft:pots/trial_chambers/corridor",
+            "minecraft:entities/zombie"
+        );
+
+        for (long seed = 1L; seed <= 2_000L; seed++) {
+            Random rng = new Random(seed * 0xD1B54A32D192ED03L);
+            boolean enableTpa = rng.nextBoolean();
+            boolean enableBack = rng.nextBoolean();
+            boolean enableChestLoot = rng.nextBoolean();
+            boolean enableRecipes = rng.nextBoolean();
+            PaperPlaneConfig cfg = new PaperPlaneConfig(enableTpa, enableBack, enableChestLoot, enableRecipes);
+
+            String table = rng.nextBoolean()
+                ? eligible.get(rng.nextInt(eligible.size()))
+                : ineligible.get(rng.nextInt(ineligible.size()));
+            boolean isEligible = PaperPlaneChestLoot.isEligibleChestLoot(table);
+
+            float chanceRoll = rng.nextFloat();
+            float kindRoll = rng.nextFloat();
+            float countRoll = rng.nextFloat();
+            Optional<PaperPlaneChestLoot.LootDrop> drop = PaperPlaneChestLoot.roll(table, cfg, chanceRoll, kindRoll, countRoll);
+
+            if (!isEligible || !enableChestLoot || (!enableTpa && !enableBack)) {
+                assertTrue(drop.isEmpty(), "seed=" + seed + ": must not drop when ineligible or disabled");
+                continue;
+            }
+
+            if (drop.isPresent()) {
+                PaperPlaneChestLoot.LootDrop actual = drop.get();
+                assertTrue(actual.kind().consumable(), "seed=" + seed + ": chest loot must never drop Ender planes");
+                assertFalse(actual.kind().ender(), "seed=" + seed + ": chest loot must never drop Ender planes");
+                assertTrue(
+                    actual.count() >= PaperPlaneChestLoot.MIN_COUNT && actual.count() <= PaperPlaneChestLoot.MAX_COUNT,
+                    "seed=" + seed + ": drop count out of bounds: " + actual.count()
+                );
+                if (!enableTpa) {
+                    assertNotEquals(PlaneKind.NORMAL, actual.kind(), "seed=" + seed + ": TPA disabled must block paper_plane");
+                }
+                if (!enableBack) {
+                    assertNotEquals(PlaneKind.BACK, actual.kind(), "seed=" + seed + ": Back disabled must block back_paper_plane");
+                }
+            }
+        }
+    }
+
     private static String randomString(Random rng, int minLen, int maxLen) {
         int len = minLen + rng.nextInt(maxLen - minLen + 1);
         StringBuilder sb = new StringBuilder(len);

@@ -21,7 +21,8 @@
     ]
   },
   "mixins": [
-    "paper_plane.mixins.json"
+    "paper_plane.mixins.json",
+    "paper_plane.fabric.loot.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=0.16.14",

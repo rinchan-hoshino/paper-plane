@@ -7,7 +7,8 @@
     "TPACommandMixin",
     "NativeTeleportMixin",
     "NativeWarmupMixin",
-    "BackCommandInvoker"
+    "BackCommandInvoker",
+    "ShapedRecipeMixin"
   ],
   "client": [
     "ClientPacketListenerMixin"

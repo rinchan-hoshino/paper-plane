@@ -15,6 +15,8 @@
   "config.paper_plane.title": "Paper Plane 設定",
   "config.paper_plane.enable_tpa": "TPA 紙飛行機を有効化",
   "config.paper_plane.enable_back": "帰還の紙飛行機を有効化",
+  "config.paper_plane.enable_chest_loot": "チェスト戦利品を有効化",
+  "config.paper_plane.enable_recipes": "クラフトレシピを有効化",
   "config.paper_plane.ftb_note": "クールダウンと待機時間は config/ftbessentials.snbt で設定できます",
   "message.paper_plane.target_offline": "指定したプレイヤーはオフラインです。",
   "message.paper_plane.no_self": "自分自身にテレポート申請は送れません。",

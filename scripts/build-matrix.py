@@ -114,6 +114,24 @@ def verify_jar(jar_path: Path, mc: str, loader: str) -> None:
             if path not in names:
                 errors.append(f"missing {path}")
 
+        if loader == "fabric":
+            if "paper_plane.fabric.loot.mixins.json" not in names:
+                errors.append("missing paper_plane.fabric.loot.mixins.json")
+        elif loader == "forge":
+            for req in (
+                "data/forge/loot_modifiers/global_loot_modifiers.json",
+                "data/paper_plane/loot_modifiers/chest_loot.json",
+            ):
+                if req not in names:
+                    errors.append(f"missing {req}")
+        elif loader == "neoforge":
+            for req in (
+                "data/neoforge/loot_modifiers/global_loot_modifiers.json",
+                "data/paper_plane/loot_modifiers/chest_loot.json",
+            ):
+                if req not in names:
+                    errors.append(f"missing {req}")
+
         for item in REQUIRED_ITEMS:
             model = f"assets/paper_plane/models/item/{item}.json"
             tex = f"assets/paper_plane/textures/item/{item}.png"

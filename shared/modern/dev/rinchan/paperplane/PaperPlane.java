@@ -290,13 +290,24 @@ public final class PaperPlane {
         }
     }
 
-    private static int findPlaneSlot(ServerPlayer player, PlaneKind planeKind) {
-        Item item = switch (planeKind) {
+    public static Item itemFor(PlaneKind planeKind) {
+        return switch (planeKind) {
             case NORMAL -> PaperPlaneRegistries.PAPER_PLANE.get();
             case ENDER -> PaperPlaneRegistries.ENDER_PAPER_PLANE.get();
             case BACK -> PaperPlaneRegistries.BACK_PAPER_PLANE.get();
             case ENDER_BACK -> PaperPlaneRegistries.ENDER_BACK_PAPER_PLANE.get();
         };
+    }
+
+    public static boolean isPaperPlaneItem(Item item) {
+        return item == PaperPlaneRegistries.PAPER_PLANE.get()
+            || item == PaperPlaneRegistries.ENDER_PAPER_PLANE.get()
+            || item == PaperPlaneRegistries.BACK_PAPER_PLANE.get()
+            || item == PaperPlaneRegistries.ENDER_BACK_PAPER_PLANE.get();
+    }
+
+    private static int findPlaneSlot(ServerPlayer player, PlaneKind planeKind) {
+        Item item = itemFor(planeKind);
         for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
             if (player.getInventory().getItem(slot).is(item)) {
                 return slot;

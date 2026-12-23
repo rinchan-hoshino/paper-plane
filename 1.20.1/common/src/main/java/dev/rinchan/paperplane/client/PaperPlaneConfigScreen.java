@@ -13,6 +13,8 @@ public final class PaperPlaneConfigScreen extends Screen {
     private final Screen parent;
     private boolean enableTpa;
     private boolean enableBack;
+    private boolean enableChestLoot;
+    private boolean enableRecipes;
 
     public PaperPlaneConfigScreen(Screen parent) {
         super(Component.translatable("config.paper_plane.title"));
@@ -20,13 +22,15 @@ public final class PaperPlaneConfigScreen extends Screen {
         PaperPlaneConfig current = PaperPlane.currentConfig();
         this.enableTpa = current.enableTpa();
         this.enableBack = current.enableBack();
+        this.enableChestLoot = current.enableChestLoot();
+        this.enableRecipes = current.enableRecipes();
     }
 
     @Override
     protected void init() {
         int centerX = this.width / 2;
         int buttonWidth = 220;
-        int startY = this.height / 2 - 44;
+        int startY = this.height / 2 - 64;
 
         addRenderableWidget(
             CycleButton.onOffBuilder(this.enableTpa)
@@ -44,7 +48,7 @@ public final class PaperPlaneConfigScreen extends Screen {
             CycleButton.onOffBuilder(this.enableBack)
                 .create(
                     centerX - buttonWidth / 2,
-                    startY + 26,
+                    startY + 24,
                     buttonWidth,
                     20,
                     Component.translatable("config.paper_plane.enable_back"),
@@ -52,10 +56,39 @@ public final class PaperPlaneConfigScreen extends Screen {
                 )
         );
 
-        int footerY = startY + 76;
+        addRenderableWidget(
+            CycleButton.onOffBuilder(this.enableChestLoot)
+                .create(
+                    centerX - buttonWidth / 2,
+                    startY + 48,
+                    buttonWidth,
+                    20,
+                    Component.translatable("config.paper_plane.enable_chest_loot"),
+                    (button, value) -> this.enableChestLoot = value
+                )
+        );
+
+        addRenderableWidget(
+            CycleButton.onOffBuilder(this.enableRecipes)
+                .create(
+                    centerX - buttonWidth / 2,
+                    startY + 72,
+                    buttonWidth,
+                    20,
+                    Component.translatable("config.paper_plane.enable_recipes"),
+                    (button, value) -> this.enableRecipes = value
+                )
+        );
+
+        int footerY = startY + 118;
         addRenderableWidget(
             Button.builder(CommonComponents.GUI_DONE, button -> {
-                PaperPlane.saveConfig(new PaperPlaneConfig(this.enableTpa, this.enableBack));
+                PaperPlane.saveConfig(new PaperPlaneConfig(
+                    this.enableTpa,
+                    this.enableBack,
+                    this.enableChestLoot,
+                    this.enableRecipes
+                ));
                 onClose();
             }).bounds(centerX - 105, footerY, 100, 20).build()
         );
@@ -70,12 +103,12 @@ public final class PaperPlaneConfigScreen extends Screen {
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
-        graphics.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 72, 0xFFFFFF);
+        graphics.drawCenteredString(this.font, this.title, this.width / 2, this.height / 2 - 86, 0xFFFFFF);
         graphics.drawCenteredString(
             this.font,
             Component.translatable("config.paper_plane.ftb_note"),
             this.width / 2,
-            this.height / 2 + 12,
+            this.height / 2 + 36,
             0xA0A0A0
         );
     }

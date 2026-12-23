@@ -2,6 +2,15 @@
 
 All notable changes to Paper Plane are documented in this file.
 
+## [2.0.5] - 2026-12-23
+
+### Added
+- Added rare chest loot drops for single-use Paper Planes (`paper_plane:paper_plane` and `paper_plane:back_paper_plane`, 1–2 per hit, reusable Ender planes strictly excluded) across vanilla exploration chests (village houses, dungeons, mineshafts, ruined portals, pillager outposts, stronghold corridors/libraries, shipwrecks, buried treasure, woodland mansions, igloos, desert pyramids, and jungle temples) via standard Global Loot Modifiers (Forge/NeoForge) and zero-recursion `LootTableMixin` (Fabric).
+- Added hot-reloadable `enableChestLoot` configuration toggle (default `true`) that dynamically respects `enableTpa` and `enableBack` while preserving original per-plane drop ratios.
+- Added hot-reloadable `enableRecipes` configuration toggle (default `true`) via `ShapedRecipeMixin` to allow loot-only servers to disable all 4 Paper Plane crafting recipes without restarting.
+- Exposed both `enableChestLoot` and `enableRecipes` in `PaperPlaneConfigScreen` across all 3 Minecraft profiles (`1.20.1`, `1.21.1`, `26.1.2`) with full `en_us`, `zh_cn`, `zh_tw`, and `ja_jp` localizations.
+- Expanded unit tests, 2,000-seed chest loot property tests, and real Minecraft `1.21.1` NeoForge packaged-JAR E2E GameTests covering chest loot config linkage and hot-reloaded recipe gating.
+
 ## [2.0.4] - 2026-11-21
 
 ### Changed

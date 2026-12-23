@@ -15,6 +15,8 @@
   "config.paper_plane.title": "紙飛機設定",
   "config.paper_plane.enable_tpa": "啟用傳送紙飛機",
   "config.paper_plane.enable_back": "啟用返航紙飛機",
+  "config.paper_plane.enable_chest_loot": "啟用寶箱自然掉落",
+  "config.paper_plane.enable_recipes": "啟用合成配方",
   "config.paper_plane.ftb_note": "冷卻與傳送預熱請在 config/ftbessentials.snbt 中設定",
   "message.paper_plane.target_offline": "目標玩家已經離線。",
   "message.paper_plane.no_self": "不能向自己發送傳送請求。",

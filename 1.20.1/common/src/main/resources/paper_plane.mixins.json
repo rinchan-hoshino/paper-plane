@@ -6,7 +6,8 @@
   "mixins": [
     "TPACommandMixin",
     "NativeTeleportMixin",
-    "NativeWarmupMixin"
+    "NativeWarmupMixin",
+    "ShapedRecipeMixin"
   ],
   "client": [
     "ScreenMixin"

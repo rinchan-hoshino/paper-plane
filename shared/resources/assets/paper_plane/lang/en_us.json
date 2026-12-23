@@ -15,6 +15,8 @@
   "config.paper_plane.title": "Paper Plane Settings",
   "config.paper_plane.enable_tpa": "TPA Paper Planes",
   "config.paper_plane.enable_back": "Back Paper Planes",
+  "config.paper_plane.enable_chest_loot": "Dungeon & Village Chest Loot",
+  "config.paper_plane.enable_recipes": "Crafting Recipes",
   "config.paper_plane.ftb_note": "Cooldowns & warmups are configured in config/ftbessentials.snbt",
   "message.paper_plane.target_offline": "That player is offline.",
   "message.paper_plane.no_self": "You cannot send a teleport request to yourself.",
